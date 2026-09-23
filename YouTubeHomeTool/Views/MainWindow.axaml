@@ -1,0 +1,373 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:YouTubeHomeTool.ViewModels"
+        xmlns:models="using:YouTubeHomeTool.Models"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="820"
+        Width="1200" Height="820"
+        MinWidth="960" MinHeight="650"
+        WindowStartupLocation="CenterScreen"
+        x:Class="YouTubeHomeTool.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="YouTube Home &amp; Shorts Archiver - 내장 브라우저 올인원"
+        Icon="/Assets/app-icon.ico"
+        Background="#18181B">
+
+    <Window.Styles>
+        <!-- Common Button Settings to prevent clipping -->
+        <Style Selector="Button">
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="MinHeight" Value="36" />
+        </Style>
+
+        <!-- Buttons -->
+        <Style Selector="Button.primary">
+            <Setter Property="Background" Value="#E50914" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Padding" Value="14,6" />
+            <Setter Property="MinHeight" Value="36" />
+        </Style>
+        <Style Selector="Button.primary:pointerover">
+            <Setter Property="Background" Value="#FF1E27" />
+        </Style>
+
+        <Style Selector="Button.tabActive">
+            <Setter Property="Background" Value="#E50914" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="18,8" />
+            <Setter Property="MinHeight" Value="38" />
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+
+        <Style Selector="Button.tabInactive">
+            <Setter Property="Background" Value="#27272A" />
+            <Setter Property="Foreground" Value="#A1A1AA" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="18,8" />
+            <Setter Property="MinHeight" Value="38" />
+            <Setter Property="BorderBrush" Value="#3F3F46" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+        <Style Selector="Button.tabInactive:pointerover">
+            <Setter Property="Background" Value="#38383E" />
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+
+        <Style Selector="Button.excel">
+            <Setter Property="Background" Value="#107C41" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Padding" Value="14,6" />
+            <Setter Property="MinHeight" Value="36" />
+        </Style>
+        <Style Selector="Button.excel:pointerover">
+            <Setter Property="Background" Value="#185C37" />
+        </Style>
+
+        <Style Selector="Button.txt">
+            <Setter Property="Background" Value="#2563EB" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Padding" Value="14,6" />
+            <Setter Property="MinHeight" Value="36" />
+        </Style>
+        <Style Selector="Button.txt:pointerover">
+            <Setter Property="Background" Value="#1D4ED8" />
+        </Style>
+
+        <Style Selector="Button.secondary">
+            <Setter Property="Background" Value="#27272A" />
+            <Setter Property="Foreground" Value="#E4E4E7" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Padding" Value="12,6" />
+            <Setter Property="MinHeight" Value="36" />
+            <Setter Property="BorderBrush" Value="#3F3F46" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+        <Style Selector="Button.secondary:pointerover">
+            <Setter Property="Background" Value="#3F3F46" />
+        </Style>
+
+        <Style Selector="Button.danger">
+            <Setter Property="Background" Value="#451A1A" />
+            <Setter Property="Foreground" Value="#FCA5A5" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Padding" Value="12,6" />
+            <Setter Property="MinHeight" Value="36" />
+            <Setter Property="BorderBrush" Value="#7F1D1D" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+        <Style Selector="Button.danger:pointerover">
+            <Setter Property="Background" Value="#7F1D1D" />
+        </Style>
+
+        <!-- DataGrid Dark Tweaks -->
+        <Style Selector="DataGrid">
+            <Setter Property="Background" Value="#202023" />
+            <Setter Property="BorderBrush" Value="#2E2E33" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="RowBackground" Value="#202023" />
+        </Style>
+        <Style Selector="DataGridColumnHeader">
+            <Setter Property="Background" Value="#27272A" />
+            <Setter Property="Foreground" Value="#A1A1AA" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Height" Value="38" />
+            <Setter Property="Padding" Value="12,0" />
+        </Style>
+        <Style Selector="DataGridRow">
+            <Setter Property="Height" Value="42" />
+        </Style>
+        <Style Selector="DataGridRow:pointerover">
+            <Setter Property="Background" Value="#2D2D32" />
+        </Style>
+        <Style Selector="DataGridRow:selected">
+            <Setter Property="Background" Value="#383842" />
+        </Style>
+    </Window.Styles>
+
+    <Grid RowDefinitions="Auto,*,Auto" Margin="16" RowSpacing="12">
+        
+        <!-- 1. TOP HEADER & VIEW TOGGLE -->
+        <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
+            <!-- Left: App Title -->
+            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                <Image Source="/Assets/app-icon.png" Width="30" Height="30" VerticalAlignment="Center"/>
+                <Border Background="#E50914" CornerRadius="6" Padding="10,4">
+                    <TextBlock Text="▶ YouTube" Foreground="White" FontWeight="Bold" FontSize="14"/>
+                </Border>
+                <TextBlock Text="Home &amp; Shorts Archiver" Foreground="White" FontSize="18" FontWeight="Bold" VerticalAlignment="Center"/>
+            </StackPanel>
+
+            <!-- Center: View Switcher Buttons -->
+            <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="8">
+                <!-- Browser View Toggle Button -->
+                <Button Content="📺 유튜브 시청 브라우저" 
+                        Command="{Binding SwitchToBrowserViewCommand}"
+                        Classes.tabActive="{Binding IsBrowserViewActive}"
+                        Classes.tabInactive="{Binding !IsBrowserViewActive}"/>
+
+                <!-- Dashboard View Toggle Button -->
+                <Button Command="{Binding SwitchToDashboardViewCommand}"
+                        Classes.tabActive="{Binding !IsBrowserViewActive}"
+                        Classes.tabInactive="{Binding IsBrowserViewActive}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Text="📊 아카이브 대시보드" VerticalAlignment="Center"/>
+                        <Border Background="#107C41" CornerRadius="10" Padding="6,2" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding TotalCount, StringFormat='{}{0:N0}건'}" Foreground="White" FontSize="11" FontWeight="Bold"/>
+                        </Border>
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+
+            <!-- Right: Server Status Badge -->
+            <Border Grid.Column="2" Background="#27272A" CornerRadius="8" Padding="12,6" BorderBrush="#3F3F46" BorderThickness="1">
+                <TextBlock Text="{Binding ServerStatusText}" Foreground="#34D399" FontWeight="Medium" FontSize="12" VerticalAlignment="Center"/>
+            </Border>
+        </Grid>
+
+        <!-- 2. MAIN BODY AREA -->
+        <Grid Grid.Row="1">
+            
+            <!-- VIEW A: EMBEDDED YOUTUBE BROWSER -->
+            <Grid IsVisible="{Binding IsBrowserViewActive}" RowDefinitions="Auto,*">
+                <!-- Mini Navigation Toolbar -->
+                <Border Grid.Row="0" Background="#222226" CornerRadius="8,8,0,0" Padding="10,6" BorderBrush="#2F2F36" BorderThickness="1,1,1,0">
+                    <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <Button Classes="secondary" Content="◀ 뒤로" Click="OnGoBackClick"/>
+                            <Button Classes="secondary" Content="▶ 앞으로" Click="OnGoForwardClick"/>
+                            <Button Classes="secondary" Content="🔄 새로고침" Click="OnRefreshClick"/>
+                            <Button Classes="secondary" Content="🏠 홈" Click="OnGoHomeClick"/>
+                            <Button Classes="primary" Content="⚡ 쇼츠" Click="OnGoShortsClick"/>
+                        </StackPanel>
+
+                        <!-- Info Banner -->
+                        <TextBlock Grid.Column="1" Text="✨ 유튜브를 시청하시면 홈 피드, 시청 영상, 연관 추천, 쇼츠 체류시간이 백그라운드에서 자동 기록됩니다." 
+                                   Foreground="#A1A1AA" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <Button Classes="secondary" Content="📂 대시보드로 이동" Command="{Binding SwitchToDashboardViewCommand}"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- Embedded Native WebView -->
+                <Border Grid.Row="1" Background="#000000" CornerRadius="0,0,8,8" ClipToBounds="True" BorderBrush="#2F2F36" BorderThickness="1">
+                    <NativeWebView x:Name="YoutubeWebView" Source="https://www.youtube.com" />
+                </Border>
+            </Grid>
+
+            <!-- VIEW B: ARCHIVE DASHBOARD -->
+            <Grid IsVisible="{Binding !IsBrowserViewActive}" RowDefinitions="Auto,Auto,*" RowSpacing="12">
+                <!-- Stats Cards Row (6 Columns) -->
+                <Grid Grid.Row="0" ColumnDefinitions="*,*,*,*,*,*" ColumnSpacing="10">
+                    <!-- Card 1: Total -->
+                    <Border Grid.Column="0" Background="#222226" CornerRadius="8" Padding="12,10" BorderBrush="#2F2F36" BorderThickness="1">
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="총 아카이브" Foreground="#A1A1AA" FontSize="11" FontWeight="Medium"/>
+                            <TextBlock Text="{Binding TotalCount, StringFormat='{}{0:N0}건'}" Foreground="White" FontSize="18" FontWeight="Bold"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Card 2: Home Feed -->
+                    <Border Grid.Column="1" Background="#222226" CornerRadius="8" Padding="12,10" BorderBrush="#2F2F36" BorderThickness="1">
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="홈 피드 추천" Foreground="#60A5FA" FontSize="11" FontWeight="Medium"/>
+                            <TextBlock Text="{Binding HomeFeedCount, StringFormat='{}{0:N0}건'}" Foreground="White" FontSize="18" FontWeight="Bold"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Card 3: Watch -->
+                    <Border Grid.Column="2" Background="#222226" CornerRadius="8" Padding="12,10" BorderBrush="#2F2F36" BorderThickness="1">
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="시청 영상" Foreground="#F87171" FontSize="11" FontWeight="Medium"/>
+                            <TextBlock Text="{Binding WatchCount, StringFormat='{}{0:N0}건'}" Foreground="White" FontSize="18" FontWeight="Bold"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Card 4: Shorts -->
+                    <Border Grid.Column="3" Background="#222226" CornerRadius="8" Padding="12,10" BorderBrush="#2F2F36" BorderThickness="1">
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="쇼츠 추천 노출" Foreground="#C084FC" FontSize="11" FontWeight="Medium"/>
+                            <TextBlock Text="{Binding ShortsCount, StringFormat='{}{0:N0}건'}" Foreground="White" FontSize="18" FontWeight="Bold"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Card 5: Related -->
+                    <Border Grid.Column="4" Background="#222226" CornerRadius="8" Padding="12,10" BorderBrush="#2F2F36" BorderThickness="1">
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="연관 추천 영상" Foreground="#2DD4BF" FontSize="11" FontWeight="Medium"/>
+                            <TextBlock Text="{Binding RelatedCount, StringFormat='{}{0:N0}건'}" Foreground="White" FontSize="18" FontWeight="Bold"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Card 6: Avg Dwell -->
+                    <Border Grid.Column="5" Background="#222226" CornerRadius="8" Padding="12,10" BorderBrush="#2F2F36" BorderThickness="1">
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="쇼츠 평균 체류" Foreground="#34D399" FontSize="11" FontWeight="Medium"/>
+                            <TextBlock Text="{Binding AvgShortsDwellTime}" Foreground="White" FontSize="18" FontWeight="Bold"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- Search & Filter Toolbar -->
+                <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+                    <TextBox Grid.Column="0" Text="{Binding SearchQuery}" 
+                             PlaceholderText="🔍 제목, 채널명, 해시태그 검색..." 
+                             Height="36" VerticalContentAlignment="Center"
+                             Background="#222226" Foreground="White"
+                             BorderBrush="#3F3F46" CornerRadius="6" FontSize="13"/>
+
+                    <ComboBox Grid.Column="1" SelectedIndex="{Binding SelectedFilterIndex}" Height="36" CornerRadius="6" Background="#222226" Foreground="White" BorderBrush="#3F3F46">
+                        <ComboBoxItem Content="전체 (All)"/>
+                        <ComboBoxItem Content="📺 홈 피드"/>
+                        <ComboBoxItem Content="⚡ 쇼츠"/>
+                        <ComboBoxItem Content="▶ 시청 영상"/>
+                        <ComboBoxItem Content="🔗 연관 추천"/>
+                    </ComboBox>
+
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <Button Classes="secondary" Content="🖼️ 썸네일 폴더" Command="{Binding OpenThumbnailsFolderCommand}"/>
+                        <Button Classes="secondary" Content="📂 저장 폴더" Command="{Binding OpenExportFolderCommand}"/>
+                        <Button Classes="secondary" Content="📺 브라우저로 복귀" Command="{Binding SwitchToBrowserViewCommand}"/>
+                    </StackPanel>
+                </Grid>
+
+                <!-- DataGrid View -->
+                <DataGrid Grid.Row="2" 
+                          ItemsSource="{Binding FilteredItems}" 
+                          SelectedItem="{Binding SelectedItem}"
+                          AutoGenerateColumns="False" 
+                          IsReadOnly="True"
+                          CanUserResizeColumns="True"
+                          DoubleTapped="OnDataGridDoubleTapped"
+                          GridLinesVisibility="Horizontal"
+                          HorizontalScrollBarVisibility="Auto"
+                          VerticalScrollBarVisibility="Auto">
+                    <DataGrid.Columns>
+                        <!-- 구분 배지 -->
+                        <DataGridTemplateColumn Header="구분" Width="95">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate x:DataType="models:ArchiveItem">
+                                    <Border Background="{Binding TypeBadgeBackground}" CornerRadius="4" Padding="6,2" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding TypeBadgeText}" Foreground="White" FontSize="11" FontWeight="SemiBold"/>
+                                    </Border>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
+                        <!-- 영상 제목 -->
+                        <DataGridTextColumn Header="영상 제목" Binding="{Binding Title}" Width="*" />
+
+                        <!-- 채널명 -->
+                        <DataGridTextColumn Header="채널명" Binding="{Binding ChannelName}" Width="160" />
+
+                        <!-- 체류 시간 (쇼츠) -->
+                        <DataGridTextColumn Header="체류시간" Binding="{Binding FormattedDwellTime}" Width="90" />
+
+                        <!-- 루프 횟수 (쇼츠) -->
+                        <DataGridTextColumn Header="루프" Binding="{Binding FormattedLoopCount}" Width="70" />
+
+                        <!-- 사용 음원 -->
+                        <DataGridTextColumn Header="음원 정보" Binding="{Binding AudioTitle}" Width="130" />
+
+                        <!-- 해시태그 -->
+                        <DataGridTextColumn Header="해시태그" Binding="{Binding Hashtags}" Width="120" />
+
+                        <!-- 노출 일시 -->
+                        <DataGridTextColumn Header="노출 일시" Binding="{Binding FormattedExposure}" Width="150" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Grid>
+        </Grid>
+
+        <!-- 3. BOTTOM STATUS & ACTION BAR (항상 하단에 고정) -->
+        <Grid Grid.Row="2" ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+            <!-- Left: Status Message -->
+            <TextBlock Grid.Column="0" Text="{Binding StatusMessage}" 
+                       Foreground="#A1A1AA" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+
+            <!-- Right: Action Buttons -->
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                <!-- EXCEL EXPORT BUTTON -->
+                <Button Classes="excel" Command="{Binding ExportExcelCommand}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Text="📊" VerticalAlignment="Center"/>
+                        <TextBlock Text="엑셀(.xlsx) 내보내기" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+
+                <!-- TXT EXPORT BUTTON -->
+                <Button Classes="txt" Command="{Binding ExportTxtCommand}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Text="📝" VerticalAlignment="Center"/>
+                        <TextBlock Text="TXT 리포트 내보내기" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+
+                <!-- JSON EXPORT BUTTON -->
+                <Button Classes="secondary" Command="{Binding ExportJsonCommand}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Text="📦" VerticalAlignment="Center"/>
+                        <TextBlock Text="JSON 저장" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+
+                <!-- CLEAR ALL BUTTON -->
+                <Button Classes="danger" Content="🗑️ 초기화" Command="{Binding ClearAllCommand}"/>
+            </StackPanel>
+        </Grid>
+
+    </Grid>
+</Window>

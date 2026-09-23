@@ -1,0 +1,24 @@
+# 빌드 및 출력 폴더
+[Bb]in/
+[Oo]bj/
+publish/
+TestResults/
+
+# Visual Studio / IDE
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vscode/
+
+# OS / 임시 파일
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.DS_Store
+
+# 런타임 캐시 및 로그
+*.log
+*.db

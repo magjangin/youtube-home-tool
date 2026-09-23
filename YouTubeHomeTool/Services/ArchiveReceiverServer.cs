@@ -1,0 +1,186 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Net;
+using System.Text;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+using YouTubeHomeTool.Models;
+
+namespace YouTubeHomeTool.Services
+{
+    public class ArchiveReceiverServer : IDisposable
+    {
+        private static readonly JsonSerializerOptions JsonOptions = new()
+        {
+            PropertyNameCaseInsensitive = true
+        };
+
+        private HttpListener? _listener;
+        private CancellationTokenSource? _cts;
+        public int Port { get; }
+
+        public bool IsRunning => _listener?.IsListening ?? false;
+
+        public event Action<List<ArchiveItem>>? ItemsReceived;
+        public event Action<string>? LogReceived;
+        public event Action<bool>? StateChanged;
+
+        public ArchiveReceiverServer(int port = 5210)
+        {
+            Port = port;
+        }
+
+        public void Start()
+        {
+            if (IsRunning) return;
+
+            try
+            {
+                _listener = new HttpListener();
+                _listener.Prefixes.Add($"http://127.0.0.1:{Port}/");
+                _listener.Start();
+
+                _cts = new CancellationTokenSource();
+                StateChanged?.Invoke(true);
+                LogReceived?.Invoke($"[서버 시작] 로컬 수신 대기 중: http://127.0.0.1:{Port}/");
+
+                _ = Task.Run(() => ListenLoopAsync(_cts.Token));
+            }
+            catch (Exception ex)
+            {
+                LogReceived?.Invoke($"[서버 오류] 시작 실패: {ex.Message}");
+                StateChanged?.Invoke(false);
+            }
+        }
+
+        public void Stop()
+        {
+            try
+            {
+                _cts?.Cancel();
+                _listener?.Stop();
+                _listener?.Close();
+            }
+            catch { }
+            finally
+            {
+                _listener = null;
+                StateChanged?.Invoke(false);
+                LogReceived?.Invoke("[서버 중지] 로컬 수신 서버가 중지되었습니다.");
+            }
+        }
+
+        private async Task ListenLoopAsync(CancellationToken token)
+        {
+            while (!token.IsCancellationRequested && _listener != null && _listener.IsListening)
+            {
+                try
+                {
+                    var context = await _listener.GetContextAsync();
+                    _ = Task.Run(() => HandleRequestAsync(context), token);
+                }
+                catch (HttpListenerException) when (token.IsCancellationRequested)
+                {
+                    break;
+                }
+                catch (ObjectDisposedException)
+                {
+                    break;
+                }
+                catch (Exception ex)
+                {
+                    LogReceived?.Invoke($"[수신 루프 예외] {ex.Message}");
+                }
+            }
+        }
+
+        private async Task HandleRequestAsync(HttpListenerContext context)
+        {
+            var req = context.Request;
+            var res = context.Response;
+
+            // CORS 설정
+            res.AddHeader("Access-Control-Allow-Origin", "*");
+            res.AddHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+            res.AddHeader("Access-Control-Allow-Headers", "Content-Type");
+
+            if (req.HttpMethod.Equals("OPTIONS", StringComparison.OrdinalIgnoreCase))
+            {
+                res.StatusCode = (int)HttpStatusCode.OK;
+                res.Close();
+                return;
+            }
+
+            try
+            {
+                var path = req.Url?.AbsolutePath.ToLowerInvariant();
+
+                switch (req.HttpMethod.ToUpperInvariant())
+                {
+                    case "GET" when path == "/api/status":
+                        await WriteJsonResponseAsync(res, HttpStatusCode.OK, new { status = "ok", server = "YouTubeHomeTool" });
+                        return;
+
+                    case "POST" when path == "/api/archive":
+                        using (var reader = new StreamReader(req.InputStream, Encoding.UTF8))
+                        {
+                            var body = await reader.ReadToEndAsync();
+                            if (!string.IsNullOrWhiteSpace(body))
+                            {
+                                var items = new List<ArchiveItem>();
+                                if (body.TrimStart().StartsWith("["))
+                                {
+                                    var parsed = JsonSerializer.Deserialize<List<ArchiveItem>>(body, JsonOptions);
+                                    if (parsed != null) items.AddRange(parsed);
+                                }
+                                else
+                                {
+                                    var single = JsonSerializer.Deserialize<ArchiveItem>(body, JsonOptions);
+                                    if (single != null) items.Add(single);
+                                }
+
+                                if (items.Count > 0)
+                                {
+                                    ItemsReceived?.Invoke(items);
+                                }
+                            }
+                        }
+
+                        await WriteJsonResponseAsync(res, HttpStatusCode.OK, new { result = "success" });
+                        return;
+
+                    default:
+                        res.StatusCode = (int)HttpStatusCode.NotFound;
+                        res.Close();
+                        return;
+                }
+            }
+            catch (Exception ex)
+            {
+                try
+                {
+                    await WriteJsonResponseAsync(res, HttpStatusCode.InternalServerError, new { error = ex.Message });
+                }
+                catch { }
+                LogReceived?.Invoke($"[요청 처리 오류] {ex.Message}");
+            }
+        }
+
+        private static async Task WriteJsonResponseAsync(HttpListenerResponse res, HttpStatusCode code, object payload)
+        {
+            var bytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(payload));
+            res.ContentType = "application/json; charset=utf-8";
+            res.StatusCode = (int)code;
+            await res.OutputStream.WriteAsync(bytes);
+            res.Close();
+        }
+
+        public void Dispose()
+        {
+            Stop();
+            _cts?.Dispose();
+        }
+    }
+}

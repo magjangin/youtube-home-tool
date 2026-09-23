@@ -1,0 +1,80 @@
+using System;
+using System.Diagnostics;
+using Avalonia.Controls;
+using Avalonia.Interactivity;
+using YouTubeHomeTool.Services;
+using YouTubeHomeTool.ViewModels;
+
+namespace YouTubeHomeTool.Views
+{
+    public partial class MainWindow : Window
+    {
+        public MainWindow()
+        {
+            InitializeComponent();
+
+            // WebView 네비게이션 완료 시 아카이버 스크립트 1회 자동 주입
+            if (YoutubeWebView != null)
+            {
+                YoutubeWebView.NavigationCompleted += OnNavigationCompleted;
+            }
+        }
+
+        private async void OnNavigationCompleted(object? sender, WebViewNavigationCompletedEventArgs e)
+        {
+            await InjectArchiverScriptAsync();
+        }
+
+        private async System.Threading.Tasks.Task InjectArchiverScriptAsync()
+        {
+            try
+            {
+                if (YoutubeWebView != null)
+                {
+                    var script = ArchiverScriptHelper.GetInjectionScript();
+                    await YoutubeWebView.InvokeScript(script);
+                }
+            }
+            catch
+            {
+                // 페이지 로딩 중이거나 전환 중일 때 예외 안전 무시
+            }
+        }
+
+        private void OnGoBackClick(object? sender, RoutedEventArgs e)
+        {
+            if (YoutubeWebView.CanGoBack)
+                YoutubeWebView.GoBack();
+        }
+
+        private void OnGoForwardClick(object? sender, RoutedEventArgs e)
+        {
+            if (YoutubeWebView.CanGoForward)
+                YoutubeWebView.GoForward();
+        }
+
+        private void OnRefreshClick(object? sender, RoutedEventArgs e)
+        {
+            YoutubeWebView.Refresh();
+        }
+
+        private void OnGoHomeClick(object? sender, RoutedEventArgs e)
+        {
+            YoutubeWebView.Navigate(new Uri("https://www.youtube.com"));
+        }
+
+        private void OnGoShortsClick(object? sender, RoutedEventArgs e)
+        {
+            YoutubeWebView.Navigate(new Uri("https://www.youtube.com/shorts"));
+        }
+
+        private void OnDataGridDoubleTapped(object? sender, Avalonia.Input.TappedEventArgs e)
+        {
+            if (DataContext is MainWindowViewModel vm && vm.SelectedItem != null && !string.IsNullOrEmpty(vm.SelectedItem.VideoUrl))
+            {
+                YoutubeWebView.Navigate(new Uri(vm.SelectedItem.VideoUrl));
+                vm.IsBrowserViewActive = true;
+            }
+        }
+    }
+}
