@@ -63,7 +63,10 @@ namespace YouTubeHomeTool.Services
                 _listener?.Stop();
                 _listener?.Close();
             }
-            catch { }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[ArchiveReceiverServer] Stop error: {ex.Message}");
+            }
             finally
             {
                 _listener = null;
@@ -163,7 +166,10 @@ namespace YouTubeHomeTool.Services
                 {
                     await WriteJsonResponseAsync(res, HttpStatusCode.InternalServerError, new { error = ex.Message });
                 }
-                catch { }
+                catch (Exception innerEx)
+                {
+                    System.Diagnostics.Debug.WriteLine($"[ArchiveReceiverServer] Error response write failed: {innerEx.Message}");
+                }
                 LogReceived?.Invoke($"[요청 처리 오류] {ex.Message}");
             }
         }
