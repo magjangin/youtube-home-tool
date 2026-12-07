@@ -82,7 +82,8 @@ namespace YouTubeHomeTool.ViewModels
 
             if (!Directory.Exists(ExportDirectory))
             {
-                try { Directory.CreateDirectory(ExportDirectory); } catch { }
+                try { Directory.CreateDirectory(ExportDirectory); }
+                catch (Exception ex) { Debug.WriteLine($"[YouTubeHomeTool] CreateDirectory error: {ex.Message}"); }
             }
 
             _ = InitializeAsync();
@@ -119,35 +120,43 @@ namespace YouTubeHomeTool.ViewModels
         {
             Dispatcher.UIThread.Post(async () =>
             {
-                // 고속 트랜잭션 배치 저장
-                var addedItems = await _dbService.SaveItemsBatchAsync(newItems);
-
-                // 신규 추가된 아이템들 UI에 반영
-                foreach (var item in addedItems)
+                try
                 {
-                    Items.Insert(0, item);
-                }
+                    // 고속 트랜잭션 배치 저장
+                    var addedItems = await _dbService.SaveItemsBatchAsync(newItems);
 
-                // 기존 항목 중 체류시간 갱신 처리
-                foreach (var item in newItems.Where(x => x.ItemType is "Shorts" or "Watch" && x.DwellTimeSeconds > 0))
-                {
-                    var existing = Items.FirstOrDefault(x => x.Id == item.Id || (x.VideoId == item.VideoId && x.ItemType == item.ItemType));
-                    if (existing != null)
+                    // 신규 추가된 아이템들 UI에 반영
+                    foreach (var item in addedItems)
                     {
-                        existing.DwellTimeSeconds = item.DwellTimeSeconds;
-                        existing.LoopCount = item.LoopCount;
+                        Items.Insert(0, item);
                     }
-                }
 
-                // 썸네일 백그라운드 배치 다운로드 (동시성 제한 적용)
-                if (addedItems.Count > 0)
+                    // 기존 항목 중 체류시간 갱신 처리
+                    foreach (var item in newItems.Where(x => x.ItemType is "Shorts" or "Watch" && x.DwellTimeSeconds > 0))
+                    {
+                        var existing = Items.FirstOrDefault(x => x.Id == item.Id || (x.VideoId == item.VideoId && x.ItemType == item.ItemType));
+                        if (existing != null)
+                        {
+                            existing.DwellTimeSeconds = item.DwellTimeSeconds;
+                            existing.LoopCount = item.LoopCount;
+                        }
+                    }
+
+                    // 썸네일 백그라운드 배치 다운로드 (동시성 제한 적용)
+                    if (addedItems.Count > 0)
+                    {
+                        _ = _thumbService.DownloadBatchAsync(addedItems);
+                    }
+
+                    UpdateStats();
+                    ApplyFilter();
+                    StatusMessage = $"⚡ 방금 {newItems.Count}건의 피드/시청/추천 정보를 수신하여 기록했습니다. (신규: {addedItems.Count}건)";
+                }
+                catch (Exception ex)
                 {
-                    _ = _thumbService.DownloadBatchAsync(addedItems);
+                    StatusMessage = $"데이터 수신 처리 오류: {ex.Message}";
+                    Debug.WriteLine($"[YouTubeHomeTool] OnItemsReceived error: {ex}");
                 }
-
-                UpdateStats();
-                ApplyFilter();
-                StatusMessage = $"⚡ 방금 {newItems.Count}건의 피드/시청/추천 정보를 수신하여 기록했습니다. (신규: {addedItems.Count}건)";
             });
         }
 

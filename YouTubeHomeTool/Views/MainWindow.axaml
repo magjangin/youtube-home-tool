@@ -204,7 +204,7 @@
 
                 <!-- Embedded Native WebView -->
                 <Border Grid.Row="1" Background="#000000" CornerRadius="0,0,8,8" ClipToBounds="True" BorderBrush="#2F2F36" BorderThickness="1">
-                    <NativeWebView x:Name="YoutubeWebView" Source="https://www.youtube.com" />
+                    <NativeWebView x:Name="YoutubeWebView" />
                 </Border>
             </Grid>
 

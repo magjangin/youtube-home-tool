@@ -13,16 +13,24 @@ namespace YouTubeHomeTool.Views
         {
             InitializeComponent();
 
-            // WebView 네비게이션 완료 시 아카이버 스크립트 1회 자동 주입
+            // WebView 네비게이션 완료 시 아카이버 스크립트 1회 자동 주입 (이벤트 등록 후 초기 Source 설정)
             if (YoutubeWebView != null)
             {
                 YoutubeWebView.NavigationCompleted += OnNavigationCompleted;
+                YoutubeWebView.Source = new Uri("https://www.youtube.com");
             }
         }
 
         private async void OnNavigationCompleted(object? sender, WebViewNavigationCompletedEventArgs e)
         {
-            await InjectArchiverScriptAsync();
+            try
+            {
+                await InjectArchiverScriptAsync();
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[YouTubeHomeTool] OnNavigationCompleted error: {ex.Message}");
+            }
         }
 
         private async System.Threading.Tasks.Task InjectArchiverScriptAsync()
@@ -35,9 +43,10 @@ namespace YouTubeHomeTool.Views
                     await YoutubeWebView.InvokeScript(script);
                 }
             }
-            catch
+            catch (Exception ex)
             {
                 // 페이지 로딩 중이거나 전환 중일 때 예외 안전 무시
+                Debug.WriteLine($"[YouTubeHomeTool] InjectArchiverScriptAsync error: {ex.Message}");
             }
         }
 
