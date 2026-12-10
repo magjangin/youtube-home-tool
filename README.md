@@ -4,7 +4,7 @@
 
 ![Platform](https://img.shields.io/badge/Platform-Windows%20x64-0078D6?style=for-the-badge&logo=windows)
 ![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4?style=for-the-badge&logo=dotnet)
-![Avalonia](https://img.shields.io/badge/Avalonia-12.1.2-8E44AD?style=for-the-badge)
+![Avalonia](https://img.shields.io/badge/Avalonia-12.2.1-8E44AD?style=for-the-badge)
 ![SQLite](https://img.shields.io/badge/SQLite-10.0.12-003B57?style=for-the-badge&logo=sqlite)
 ![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)
 
