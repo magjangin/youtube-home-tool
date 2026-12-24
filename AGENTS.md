@@ -8,7 +8,7 @@
 - **무엇인가:** YouTubeHomeTool(Avalonia, net10). Tampermonkey 스크립트가 유튜브 홈 추천을 수집해 로컬 수신 서버로 보내면 DB 저장·썸네일 다운로드·내보내기. 문서 `docs/`.
 - **종류:** 게임 모드가 아닌 앱/도구
 - **최근 수정일(파일 기준):** 2026-11-05
-- **git 원격:** `H:\local-repos\youtube`
+- **git 원격:** `origin` (`https://github.com/magjangin/youtube-home-tool.git`), `local` (`H:\local-repos\youtube home tool.git`)
 - **최근 커밋:**
   - `cc58fb1 Add GitHub Sponsors funding configuration`
   - `d131b22 Initial commit: YouTubeHomeTool with comprehensive documentation`
@@ -78,3 +78,8 @@
 
 - 작업 전 기존 문서(0절)부터 읽는다.
 - 인게임 동작을 확인하면 3·5절의 **미확인** 항목을 실제 내용으로 바꾼다.
+- **2026-12-25 안정성 보강:**
+  - `ArchiveReceiverServer`: `Start()`/`Stop()` 수명주기 락·예외 시 리소스 정리, `ListenLoopAsync` 리스너 스냅샷, `ContentLength64` 설정.
+  - `ThumbnailDownloaderService`: `VideoId` 안전 문자 검증(경로 순회 차단) 및 `IDisposable` 구현.
+  - `MainWindowViewModel` / `App.axaml.cs`: 종료 시 `vm.Dispose()` 연결, 수신 배치 DB 저장을 UI 스레드 밖으로 이동(`async void` 제거), `InitializeAsync` 오류 UI 스레드 마샬링, `ClearAllAsync`·`OpenFolder` 예외 방어 및 `Process` 해제.
+  - `MainWindow.axaml.cs`: `OnDataGridDoubleTapped` URL 검증 및 예외 방어.

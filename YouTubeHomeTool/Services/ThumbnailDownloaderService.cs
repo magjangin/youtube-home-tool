@@ -9,7 +9,7 @@ using YouTubeHomeTool.Models;
 
 namespace YouTubeHomeTool.Services
 {
-    public class ThumbnailDownloaderService
+    public class ThumbnailDownloaderService : IDisposable
     {
         private static readonly HttpClient HttpClient = new()
         {
@@ -17,6 +17,20 @@ namespace YouTubeHomeTool.Services
         };
 
         private readonly SemaphoreSlim _throttle = new(4, 4);
+        private bool _disposed;
+
+        private static bool IsSafeVideoId(string videoId)
+        {
+            if (string.IsNullOrWhiteSpace(videoId) || videoId.Length > 64)
+                return false;
+
+            foreach (var ch in videoId)
+            {
+                if (!char.IsAsciiLetterOrDigit(ch) && ch is not ('-' or '_'))
+                    return false;
+            }
+            return true;
+        }
 
         public async Task DownloadBatchAsync(IEnumerable<ArchiveItem> items)
         {
@@ -26,7 +40,7 @@ namespace YouTubeHomeTool.Services
 
         public async Task DownloadThumbnailAsync(ArchiveItem item)
         {
-            if (string.IsNullOrEmpty(item.VideoId))
+            if (_disposed || !IsSafeVideoId(item.VideoId))
                 return;
 
             var fileName = $"{item.VideoId}.jpg";
@@ -38,7 +52,15 @@ namespace YouTubeHomeTool.Services
                 return;
             }
 
-            await _throttle.WaitAsync();
+            try
+            {
+                await _throttle.WaitAsync();
+            }
+            catch (ObjectDisposedException)
+            {
+                return;
+            }
+
             try
             {
                 // 고화질 썸네일 우선 시도 (maxresdefault -> hqdefault -> 전달받은 ThumbnailUrl)
@@ -76,8 +98,23 @@ namespace YouTubeHomeTool.Services
             }
             finally
             {
-                _throttle.Release();
+                try
+                {
+                    if (!_disposed)
+                        _throttle.Release();
+                }
+                catch (ObjectDisposedException)
+                {
+                }
             }
+        }
+
+        public void Dispose()
+        {
+            if (_disposed)
+                return;
+            _disposed = true;
+            _throttle.Dispose();
         }
     }
 }

@@ -19,6 +19,9 @@ namespace YouTubeHomeTool.Services
 
         private HttpListener? _listener;
         private CancellationTokenSource? _cts;
+        private volatile bool _disposed;
+        private readonly object _lifecycleLock = new();
+
         public int Port { get; }
 
         public bool IsRunning => _listener?.IsListening ?? false;
@@ -34,34 +37,61 @@ namespace YouTubeHomeTool.Services
 
         public void Start()
         {
-            if (IsRunning) return;
-
-            try
+            lock (_lifecycleLock)
             {
-                _listener = new HttpListener();
-                _listener.Prefixes.Add($"http://127.0.0.1:{Port}/");
-                _listener.Start();
+                if (_disposed || IsRunning) return;
 
-                _cts = new CancellationTokenSource();
+                HttpListener? listener = null;
+                CancellationTokenSource? cts = null;
+                try
+                {
+                    listener = new HttpListener();
+                    listener.Prefixes.Add($"http://127.0.0.1:{Port}/");
+                    listener.Start();
+
+                    cts = new CancellationTokenSource();
+                    _listener = listener;
+                    _cts = cts;
+                }
+                catch (Exception ex)
+                {
+                    cts?.Dispose();
+                    try { listener?.Close(); } catch { }
+                    _listener = null;
+                    _cts = null;
+                    LogReceived?.Invoke($"[서버 오류] 시작 실패: {ex.Message}");
+                    StateChanged?.Invoke(false);
+                    return;
+                }
+
+                var token = cts.Token;
                 StateChanged?.Invoke(true);
                 LogReceived?.Invoke($"[서버 시작] 로컬 수신 대기 중: http://127.0.0.1:{Port}/");
 
-                _ = Task.Run(() => ListenLoopAsync(_cts.Token));
-            }
-            catch (Exception ex)
-            {
-                LogReceived?.Invoke($"[서버 오류] 시작 실패: {ex.Message}");
-                StateChanged?.Invoke(false);
+                _ = Task.Run(() => ListenLoopAsync(listener, token));
             }
         }
 
         public void Stop()
         {
+            HttpListener? listener;
+            CancellationTokenSource? cts;
+            lock (_lifecycleLock)
+            {
+                listener = _listener;
+                cts = _cts;
+                _listener = null;
+                _cts = null;
+            }
+
+            if (listener == null && cts == null)
+                return;
+
             try
             {
-                _cts?.Cancel();
-                _listener?.Stop();
-                _listener?.Close();
+                cts?.Cancel();
+                listener?.Stop();
+                listener?.Close();
             }
             catch (Exception ex)
             {
@@ -69,20 +99,20 @@ namespace YouTubeHomeTool.Services
             }
             finally
             {
-                _listener = null;
+                cts?.Dispose();
                 StateChanged?.Invoke(false);
                 LogReceived?.Invoke("[서버 중지] 로컬 수신 서버가 중지되었습니다.");
             }
         }
 
-        private async Task ListenLoopAsync(CancellationToken token)
+        private async Task ListenLoopAsync(HttpListener listener, CancellationToken token)
         {
-            while (!token.IsCancellationRequested && _listener != null && _listener.IsListening)
+            while (!token.IsCancellationRequested && listener.IsListening)
             {
                 try
                 {
-                    var context = await _listener.GetContextAsync();
-                    _ = Task.Run(() => HandleRequestAsync(context), token);
+                    var context = await listener.GetContextAsync();
+                    _ = Task.Run(() => HandleRequestAsync(context));
                 }
                 catch (HttpListenerException) when (token.IsCancellationRequested)
                 {
@@ -178,6 +208,7 @@ namespace YouTubeHomeTool.Services
         {
             var bytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(payload));
             res.ContentType = "application/json; charset=utf-8";
+            res.ContentLength64 = bytes.Length;
             res.StatusCode = (int)code;
             await res.OutputStream.WriteAsync(bytes);
             res.Close();
@@ -185,8 +216,8 @@ namespace YouTubeHomeTool.Services
 
         public void Dispose()
         {
+            _disposed = true;
             Stop();
-            _cts?.Dispose();
         }
     }
 }

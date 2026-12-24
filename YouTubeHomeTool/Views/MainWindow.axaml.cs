@@ -79,10 +79,19 @@ namespace YouTubeHomeTool.Views
 
         private void OnDataGridDoubleTapped(object? sender, Avalonia.Input.TappedEventArgs e)
         {
-            if (DataContext is MainWindowViewModel vm && vm.SelectedItem != null && !string.IsNullOrEmpty(vm.SelectedItem.VideoUrl))
+            if (DataContext is MainWindowViewModel vm &&
+                vm.SelectedItem != null &&
+                Uri.TryCreate(vm.SelectedItem.VideoUrl, UriKind.Absolute, out var uri))
             {
-                YoutubeWebView.Navigate(new Uri(vm.SelectedItem.VideoUrl));
-                vm.IsBrowserViewActive = true;
+                try
+                {
+                    YoutubeWebView.Navigate(uri);
+                    vm.IsBrowserViewActive = true;
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine($"[YouTubeHomeTool] OnDataGridDoubleTapped error: {ex.Message}");
+                }
             }
         }
     }

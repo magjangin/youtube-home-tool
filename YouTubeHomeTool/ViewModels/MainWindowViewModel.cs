@@ -21,6 +21,7 @@ namespace YouTubeHomeTool.ViewModels
         private readonly ThumbnailDownloaderService _thumbService;
         private readonly ExportService _exportService;
         private readonly ArchiveReceiverServer _server;
+        private volatile bool _disposed;
 
         [ObservableProperty]
         private string _serverStatusText = "🟢 수신 대기 중 (포트 5210)";
@@ -98,6 +99,7 @@ namespace YouTubeHomeTool.ViewModels
 
                 Dispatcher.UIThread.Post(() =>
                 {
+                    if (_disposed) return;
                     Items.Clear();
                     foreach (var item in savedItems)
                     {
@@ -108,22 +110,41 @@ namespace YouTubeHomeTool.ViewModels
                     StatusMessage = $"데이터베이스 로드 완료. (총 {Items.Count}건 아카이브)";
                 });
 
-                _server.Start();
+                if (!_disposed)
+                    _server.Start();
             }
             catch (Exception ex)
             {
-                StatusMessage = $"초기화 오류: {ex.Message}";
+                Dispatcher.UIThread.Post(() =>
+                {
+                    if (!_disposed)
+                        StatusMessage = $"초기화 오류: {ex.Message}";
+                });
             }
         }
 
         private void OnItemsReceived(List<ArchiveItem> newItems)
         {
-            Dispatcher.UIThread.Post(async () =>
+            if (_disposed) return;
+            _ = ProcessReceivedItemsAsync(newItems);
+        }
+
+        private async Task ProcessReceivedItemsAsync(List<ArchiveItem> newItems)
+        {
+            try
             {
-                try
+                // UI 스레드를 막지 않도록 백그라운드에서 SQLite 트랜잭션 배치 저장 수행
+                var addedItems = await _dbService.SaveItemsBatchAsync(newItems).ConfigureAwait(false);
+
+                // 썸네일 백그라운드 배치 다운로드 (동시성 제한 적용)
+                if (addedItems.Count > 0 && !_disposed)
                 {
-                    // 고속 트랜잭션 배치 저장
-                    var addedItems = await _dbService.SaveItemsBatchAsync(newItems);
+                    _ = _thumbService.DownloadBatchAsync(addedItems);
+                }
+
+                Dispatcher.UIThread.Post(() =>
+                {
+                    if (_disposed) return;
 
                     // 신규 추가된 아이템들 UI에 반영
                     foreach (var item in addedItems)
@@ -142,22 +163,20 @@ namespace YouTubeHomeTool.ViewModels
                         }
                     }
 
-                    // 썸네일 백그라운드 배치 다운로드 (동시성 제한 적용)
-                    if (addedItems.Count > 0)
-                    {
-                        _ = _thumbService.DownloadBatchAsync(addedItems);
-                    }
-
                     UpdateStats();
                     ApplyFilter();
                     StatusMessage = $"⚡ 방금 {newItems.Count}건의 피드/시청/추천 정보를 수신하여 기록했습니다. (신규: {addedItems.Count}건)";
-                }
-                catch (Exception ex)
+                });
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[YouTubeHomeTool] OnItemsReceived error: {ex}");
+                Dispatcher.UIThread.Post(() =>
                 {
-                    StatusMessage = $"데이터 수신 처리 오류: {ex.Message}";
-                    Debug.WriteLine($"[YouTubeHomeTool] OnItemsReceived error: {ex}");
-                }
-            });
+                    if (!_disposed)
+                        StatusMessage = $"데이터 수신 처리 오류: {ex.Message}";
+                });
+            }
         }
 
         private void OnLogReceived(string log)
@@ -325,28 +344,52 @@ namespace YouTubeHomeTool.ViewModels
         [RelayCommand]
         private async Task ClearAllAsync()
         {
-            await _dbService.ClearAllAsync();
-            Items.Clear();
-            FilteredItems.Clear();
-            UpdateStats();
-            StatusMessage = "🗑️ 모든 아카이브 기록이 초기화되었습니다.";
+            try
+            {
+                await _dbService.ClearAllAsync();
+                Items.Clear();
+                FilteredItems.Clear();
+                UpdateStats();
+                StatusMessage = "🗑️ 모든 아카이브 기록이 초기화되었습니다.";
+            }
+            catch (Exception ex)
+            {
+                StatusMessage = $"❌ 아카이브 초기화 실패: {ex.Message}";
+                Debug.WriteLine($"[YouTubeHomeTool] ClearAllAsync error: {ex}");
+            }
         }
 
-        private static void OpenFolder(string path)
+        private void OpenFolder(string path)
         {
-            if (Directory.Exists(path))
+            try
             {
-                Process.Start(new ProcessStartInfo
+                if (Directory.Exists(path))
                 {
-                    FileName = path,
-                    UseShellExecute = true
-                });
+                    using var _ = Process.Start(new ProcessStartInfo
+                    {
+                        FileName = path,
+                        UseShellExecute = true
+                    });
+                }
+            }
+            catch (Exception ex)
+            {
+                StatusMessage = $"❌ 폴더 열기 실패: {ex.Message}";
+                Debug.WriteLine($"[YouTubeHomeTool] OpenFolder error: {ex}");
             }
         }
 
         public void Dispose()
         {
+            if (_disposed)
+                return;
+            _disposed = true;
+
+            _server.ItemsReceived -= OnItemsReceived;
+            _server.LogReceived -= OnLogReceived;
+            _server.StateChanged -= OnServerStateChanged;
             _server.Dispose();
+            _thumbService.Dispose();
         }
     }
 }
