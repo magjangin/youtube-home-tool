@@ -84,9 +84,18 @@ namespace YouTubeHomeTool.Services
                             // 1KB 이하는 플레이스홀더 이미지일 확률이 높음
                             if (bytes.Length > 1024)
                             {
-                                await File.WriteAllBytesAsync(savePath, bytes);
-                                item.LocalThumbnailPath = savePath;
-                                break;
+                                var tempPath = savePath + ".tmp";
+                                try
+                                {
+                                    await File.WriteAllBytesAsync(tempPath, bytes);
+                                    File.Move(tempPath, savePath, overwrite: true);
+                                    item.LocalThumbnailPath = savePath;
+                                    break;
+                                }
+                                finally
+                                {
+                                    try { if (File.Exists(tempPath)) File.Delete(tempPath); } catch { }
+                                }
                             }
                         }
                     }

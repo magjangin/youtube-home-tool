@@ -1,7 +1,9 @@
 using System;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -260,7 +262,7 @@ namespace YouTubeHomeTool.ViewModels
         {
             if (EnsureHasDataToExport())
             {
-                var fileName = $"YouTube_Archive_{DateTime.Now:yyyyMMdd_HHmmss}.xlsx";
+                var fileName = $"YouTube_Archive_{DateTime.Now.ToString("yyyyMMdd_HHmmss", CultureInfo.InvariantCulture)}.xlsx";
                 var filePath = Path.Combine(ExportDirectory, fileName);
                 await ExecuteExportAsync("엑셀 파일(.xlsx)", fileName, () => _exportService.ExportToExcelAsync(filePath, FilteredItems));
             }
@@ -271,7 +273,7 @@ namespace YouTubeHomeTool.ViewModels
         {
             if (EnsureHasDataToExport())
             {
-                var fileName = $"YouTube_Archive_{DateTime.Now:yyyyMMdd_HHmmss}.txt";
+                var fileName = $"YouTube_Archive_{DateTime.Now.ToString("yyyyMMdd_HHmmss", CultureInfo.InvariantCulture)}.txt";
                 var filePath = Path.Combine(ExportDirectory, fileName);
                 await ExecuteExportAsync("TXT 리포트", fileName, () => _exportService.ExportToTxtAsync(filePath, FilteredItems));
             }
@@ -282,7 +284,7 @@ namespace YouTubeHomeTool.ViewModels
         {
             if (EnsureHasDataToExport())
             {
-                var fileName = $"YouTube_Archive_{DateTime.Now:yyyyMMdd_HHmmss}.json";
+                var fileName = $"YouTube_Archive_{DateTime.Now.ToString("yyyyMMdd_HHmmss", CultureInfo.InvariantCulture)}.json";
                 var filePath = Path.Combine(ExportDirectory, fileName);
                 await ExecuteExportAsync("JSON 원본", fileName, () => _exportService.ExportToJsonAsync(filePath, FilteredItems));
             }

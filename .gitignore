@@ -22,3 +22,8 @@ $RECYCLE.BIN/
 # 런타임 캐시 및 로그
 *.log
 *.db
+*.tmp
+*.part
+*.WebView2/
+Cookies*
+.env

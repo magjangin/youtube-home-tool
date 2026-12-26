@@ -1,5 +1,7 @@
 using System;
+using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -29,7 +31,7 @@ namespace YouTubeHomeTool.Services
                 루프횟수 = item.ItemType == "Shorts" ? (object)item.LoopCount : "-",
                 음원 = item.AudioTitle ?? "-",
                 해시태그 = item.Hashtags ?? "-",
-                노출일시 = item.ExposureTimestamp.ToString("yyyy-MM-dd HH:mm:ss"),
+                노출일시 = item.ExposureTimestamp.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture),
                 영상링크 = item.VideoUrl,
                 썸네일링크 = item.ThumbnailUrl,
                 로컬썸네일 = item.LocalThumbnailPath ?? "-"
@@ -55,7 +57,7 @@ namespace YouTubeHomeTool.Services
             sb.AppendLine("================================================================================");
             sb.AppendLine("              YouTube Home, Watch & Shorts 아카이브 리포트                      ");
             sb.AppendLine("================================================================================");
-            sb.AppendLine($"[생성 일시] {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+            sb.AppendLine($"[생성 일시] {DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)}");
             sb.AppendLine($"[총 아카이브 건수] {list.Count}건 (홈 피드: {homeCount}건, 시청 영상: {watchCount}건, 쇼츠: {shortsCount}건, 연관 추천: {relatedCount}건)");
             if (shortsCount > 0)
             {
@@ -69,7 +71,7 @@ namespace YouTubeHomeTool.Services
             {
                 sb.AppendLine($"#{index:D3} [{item.TypeBadgeText}] {item.Title}");
                 sb.AppendLine($"  - 채널: {item.ChannelName}");
-                sb.AppendLine($"  - 일시: {item.ExposureTimestamp:yyyy-MM-dd HH:mm:ss}");
+                sb.AppendLine($"  - 일시: {item.ExposureTimestamp.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)}");
                 sb.AppendLine($"  - 링크: {item.VideoUrl}");
 
                 if (item.ItemType == "Shorts" || item.ItemType == "Watch")
