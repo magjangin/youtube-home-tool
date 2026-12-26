@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Threading.Tasks;
 using Microsoft.Data.Sqlite;
@@ -158,7 +159,7 @@ namespace YouTubeHomeTool.Services
                 insertCmd.Parameters["@LocalThumbnailPath"].Value = (object?)item.LocalThumbnailPath ?? DBNull.Value;
                 insertCmd.Parameters["@AudioTitle"].Value = (object?)item.AudioTitle ?? DBNull.Value;
                 insertCmd.Parameters["@Hashtags"].Value = (object?)item.Hashtags ?? DBNull.Value;
-                insertCmd.Parameters["@ExposureTimestamp"].Value = item.ExposureTimestamp.ToString("o");
+                insertCmd.Parameters["@ExposureTimestamp"].Value = item.ExposureTimestamp.ToString("o", CultureInfo.InvariantCulture);
                 insertCmd.Parameters["@DwellTimeSeconds"].Value = item.DwellTimeSeconds;
                 insertCmd.Parameters["@LoopCount"].Value = item.LoopCount;
 
@@ -210,7 +211,7 @@ namespace YouTubeHomeTool.Services
                     LocalThumbnailPath = reader.IsDBNull(7) ? null : reader.GetString(7),
                     AudioTitle = reader.IsDBNull(8) ? null : reader.GetString(8),
                     Hashtags = reader.IsDBNull(9) ? null : reader.GetString(9),
-                    ExposureTimestamp = DateTime.TryParse(reader.GetString(10), out var dt) ? dt : DateTime.Now,
+                    ExposureTimestamp = DateTime.TryParse(reader.GetString(10), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var dt) ? dt : DateTime.Now,
                     DwellTimeSeconds = reader.IsDBNull(11) ? 0 : reader.GetDouble(11),
                     LoopCount = reader.IsDBNull(12) ? 0 : reader.GetInt32(12)
                 };
