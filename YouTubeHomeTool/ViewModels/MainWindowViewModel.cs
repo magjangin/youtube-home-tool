@@ -153,14 +153,16 @@ namespace YouTubeHomeTool.ViewModels
                         Items.Insert(0, item);
                     }
 
-                    // 기존 항목 중 체류시간 갱신 처리
-                    foreach (var item in newItems.Where(x => x.ItemType is "Shorts" or "Watch" && x.DwellTimeSeconds > 0))
+                    // 기존 항목 중 체류시간/루프 갱신 처리
+                    foreach (var item in newItems.Where(x => x.ItemType is "Shorts" or "Watch" && (x.DwellTimeSeconds > 0 || x.LoopCount > 0)))
                     {
-                        var existing = Items.FirstOrDefault(x => x.Id == item.Id || (x.VideoId == item.VideoId && x.ItemType == item.ItemType));
+                        var existing = Items.FirstOrDefault(x =>
+                            (item.Id > 0 && x.Id == item.Id) ||
+                            (x.VideoId == item.VideoId && x.ItemType == item.ItemType));
                         if (existing != null)
                         {
-                            existing.DwellTimeSeconds = item.DwellTimeSeconds;
-                            existing.LoopCount = item.LoopCount;
+                            existing.DwellTimeSeconds = Math.Max(existing.DwellTimeSeconds, item.DwellTimeSeconds);
+                            existing.LoopCount = Math.Max(existing.LoopCount, item.LoopCount);
                         }
                     }
 
@@ -182,13 +184,20 @@ namespace YouTubeHomeTool.ViewModels
 
         private void OnLogReceived(string log)
         {
-            Dispatcher.UIThread.Post(() => { StatusMessage = log; });
+            if (_disposed) return;
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (_disposed) return;
+                StatusMessage = log;
+            });
         }
 
         private void OnServerStateChanged(bool running)
         {
+            if (_disposed) return;
             Dispatcher.UIThread.Post(() =>
             {
+                if (_disposed) return;
                 IsServerRunning = running;
                 ServerStatusText = running ? "🟢 수신 대기 중 (포트 5210)" : "🔴 수신 서버 중지됨";
             });
@@ -239,7 +248,7 @@ namespace YouTubeHomeTool.ViewModels
 
             var shortsList = Items.Where(x => x.ItemType == "Shorts" && x.DwellTimeSeconds > 0).ToList();
             AvgShortsDwellTime = shortsList.Count > 0
-                ? $"{shortsList.Average(x => x.DwellTimeSeconds):F1}초"
+                ? $"{shortsList.Average(x => x.DwellTimeSeconds).ToString("F1", CultureInfo.InvariantCulture)}초"
                 : "0.0초";
         }
 
@@ -252,6 +261,7 @@ namespace YouTubeHomeTool.ViewModels
         [RelayCommand]
         private void ToggleServer()
         {
+            if (_disposed) return;
             if (IsServerRunning) _server.Stop();
             else _server.Start();
         }

@@ -9,6 +9,8 @@ namespace YouTubeHomeTool.Views
 {
     public partial class MainWindow : Window
     {
+        private bool _isClosed;
+
         public MainWindow()
         {
             InitializeComponent();
@@ -21,8 +23,19 @@ namespace YouTubeHomeTool.Views
             }
         }
 
+        protected override void OnClosed(EventArgs e)
+        {
+            _isClosed = true;
+            if (YoutubeWebView != null)
+            {
+                YoutubeWebView.NavigationCompleted -= OnNavigationCompleted;
+            }
+            base.OnClosed(e);
+        }
+
         private async void OnNavigationCompleted(object? sender, WebViewNavigationCompletedEventArgs e)
         {
+            if (_isClosed) return;
             try
             {
                 await InjectArchiverScriptAsync();
@@ -35,13 +48,11 @@ namespace YouTubeHomeTool.Views
 
         private async System.Threading.Tasks.Task InjectArchiverScriptAsync()
         {
+            if (_isClosed || YoutubeWebView == null) return;
             try
             {
-                if (YoutubeWebView != null)
-                {
-                    var script = ArchiverScriptHelper.GetInjectionScript();
-                    await YoutubeWebView.InvokeScript(script);
-                }
+                var script = ArchiverScriptHelper.GetInjectionScript();
+                await YoutubeWebView.InvokeScript(script);
             }
             catch (Exception ex)
             {
@@ -79,9 +90,11 @@ namespace YouTubeHomeTool.Views
 
         private void OnDataGridDoubleTapped(object? sender, Avalonia.Input.TappedEventArgs e)
         {
+            if (_isClosed || YoutubeWebView == null) return;
             if (DataContext is MainWindowViewModel vm &&
                 vm.SelectedItem != null &&
-                Uri.TryCreate(vm.SelectedItem.VideoUrl, UriKind.Absolute, out var uri))
+                Uri.TryCreate(vm.SelectedItem.VideoUrl, UriKind.Absolute, out var uri) &&
+                uri.Scheme == Uri.UriSchemeHttps)
             {
                 try
                 {

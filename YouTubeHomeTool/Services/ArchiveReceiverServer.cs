@@ -12,6 +12,8 @@ namespace YouTubeHomeTool.Services
 {
     public class ArchiveReceiverServer : IDisposable
     {
+        private const int MaxRequestBodyBytes = 10 * 1024 * 1024; // 10 MB
+
         private static readonly JsonSerializerOptions JsonOptions = new()
         {
             PropertyNameCaseInsensitive = true
@@ -134,20 +136,19 @@ namespace YouTubeHomeTool.Services
             var req = context.Request;
             var res = context.Response;
 
-            // CORS 설정
-            res.AddHeader("Access-Control-Allow-Origin", "*");
-            res.AddHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-            res.AddHeader("Access-Control-Allow-Headers", "Content-Type");
-
-            if (req.HttpMethod.Equals("OPTIONS", StringComparison.OrdinalIgnoreCase))
-            {
-                res.StatusCode = (int)HttpStatusCode.OK;
-                res.Close();
-                return;
-            }
-
             try
             {
+                // CORS 설정
+                res.AddHeader("Access-Control-Allow-Origin", "*");
+                res.AddHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+                res.AddHeader("Access-Control-Allow-Headers", "Content-Type");
+
+                if (req.HttpMethod.Equals("OPTIONS", StringComparison.OrdinalIgnoreCase))
+                {
+                    res.StatusCode = (int)HttpStatusCode.OK;
+                    return;
+                }
+
                 var path = req.Url?.AbsolutePath.ToLowerInvariant();
 
                 switch (req.HttpMethod.ToUpperInvariant())
@@ -157,27 +158,36 @@ namespace YouTubeHomeTool.Services
                         return;
 
                     case "POST" when path == "/api/archive":
-                        using (var reader = new StreamReader(req.InputStream, Encoding.UTF8))
+                        if (req.ContentLength64 > MaxRequestBodyBytes)
                         {
-                            var body = await reader.ReadToEndAsync();
-                            if (!string.IsNullOrWhiteSpace(body))
-                            {
-                                var items = new List<ArchiveItem>();
-                                if (body.TrimStart().StartsWith("["))
-                                {
-                                    var parsed = JsonSerializer.Deserialize<List<ArchiveItem>>(body, JsonOptions);
-                                    if (parsed != null) items.AddRange(parsed);
-                                }
-                                else
-                                {
-                                    var single = JsonSerializer.Deserialize<ArchiveItem>(body, JsonOptions);
-                                    if (single != null) items.Add(single);
-                                }
+                            await WriteJsonResponseAsync(res, HttpStatusCode.RequestEntityTooLarge, new { error = "Payload too large" });
+                            return;
+                        }
 
-                                if (items.Count > 0)
-                                {
-                                    ItemsReceived?.Invoke(items);
-                                }
+                        var body = await ReadBodyWithLimitAsync(req.InputStream, MaxRequestBodyBytes);
+                        if (body == null)
+                        {
+                            await WriteJsonResponseAsync(res, HttpStatusCode.RequestEntityTooLarge, new { error = "Payload too large" });
+                            return;
+                        }
+
+                        if (!string.IsNullOrWhiteSpace(body))
+                        {
+                            var items = new List<ArchiveItem>();
+                            if (body.TrimStart().StartsWith("["))
+                            {
+                                var parsed = JsonSerializer.Deserialize<List<ArchiveItem>>(body, JsonOptions);
+                                if (parsed != null) items.AddRange(parsed);
+                            }
+                            else
+                            {
+                                var single = JsonSerializer.Deserialize<ArchiveItem>(body, JsonOptions);
+                                if (single != null) items.Add(single);
+                            }
+
+                            if (items.Count > 0)
+                            {
+                                ItemsReceived?.Invoke(items);
                             }
                         }
 
@@ -186,7 +196,6 @@ namespace YouTubeHomeTool.Services
 
                     default:
                         res.StatusCode = (int)HttpStatusCode.NotFound;
-                        res.Close();
                         return;
                 }
             }
@@ -202,6 +211,35 @@ namespace YouTubeHomeTool.Services
                 }
                 LogReceived?.Invoke($"[요청 처리 오류] {ex.Message}");
             }
+            finally
+            {
+                try { res.Close(); } catch { }
+            }
+        }
+
+        private static async Task<string?> ReadBodyWithLimitAsync(Stream inputStream, int maxBytes)
+        {
+            using var ms = new MemoryStream();
+            var buffer = new byte[8192];
+            int totalRead = 0;
+
+            using (inputStream)
+            {
+                while (true)
+                {
+                    var read = await inputStream.ReadAsync(buffer);
+                    if (read == 0)
+                        break;
+
+                    totalRead += read;
+                    if (totalRead > maxBytes)
+                        return null;
+
+                    ms.Write(buffer, 0, read);
+                }
+            }
+
+            return Encoding.UTF8.GetString(ms.GetBuffer(), 0, (int)ms.Length);
         }
 
         private static async Task WriteJsonResponseAsync(HttpListenerResponse res, HttpStatusCode code, object payload)
@@ -211,12 +249,16 @@ namespace YouTubeHomeTool.Services
             res.ContentLength64 = bytes.Length;
             res.StatusCode = (int)code;
             await res.OutputStream.WriteAsync(bytes);
-            res.Close();
         }
 
         public void Dispose()
         {
-            _disposed = true;
+            lock (_lifecycleLock)
+            {
+                if (_disposed)
+                    return;
+                _disposed = true;
+            }
             Stop();
         }
     }

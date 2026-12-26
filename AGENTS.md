@@ -83,3 +83,10 @@
   - `ThumbnailDownloaderService`: `VideoId` 안전 문자 검증(경로 순회 차단) 및 `IDisposable` 구현.
   - `MainWindowViewModel` / `App.axaml.cs`: 종료 시 `vm.Dispose()` 연결, 수신 배치 DB 저장을 UI 스레드 밖으로 이동(`async void` 제거), `InitializeAsync` 오류 UI 스레드 마샬링, `ClearAllAsync`·`OpenFolder` 예외 방어 및 `Process` 해제.
   - `MainWindow.axaml.cs`: `OnDataGridDoubleTapped` URL 검증 및 예외 방어.
+- **2026-12-26 최소 침습 풀코스 감사·보강:**
+  - `ThumbnailDownloaderService`: Windows 예약 장치명(`CON`/`PRN`/`AUX`/`NUL`/`CONIN$`/`CONOUT$`/`COM1..9`/`LPT1..9`) 차단, HTTPS+YouTube/Google 썸네일 호스트 허용 목록 검증, `CancellationTokenSource`·`volatile _disposed` 취소 가드, 고유 `.tmp` 파일명으로 동시 저장 충돌 방지.
+  - `ArchiveReceiverServer`: `Dispose()` `_lifecycleLock` 동기화, `HandleRequestAsync` `finally` 응답 종료 보장, POST 바디 크기 상한(10 MB, 413 응답).
+  - `DatabaseService`: `null`/공백 `ItemType` 기본값(`"HomeFeed"`) 방어, `DwellTimeSeconds`/`LoopCount` `Math.Max` 병합으로 감소 덮어쓰기 방지, `long.TryParse` `InvariantCulture` 적용.
+  - `MainWindowViewModel`: `OnLogReceived`/`OnServerStateChanged`/`ToggleServer` 종료 후 가드, 기존 항목 매칭 시 `item.Id > 0` 조건 및 `Math.Max` 병합, `AvgShortsDwellTime` `InvariantCulture`.
+  - `MainWindow.axaml.cs`: `OnClosed`에서 `_isClosed` 가드 및 `NavigationCompleted` 구독 해제, `OnDataGridDoubleTapped` HTTPS 스킴 확인.
+  - `ArchiveItem` / `ExportService` / `.gitignore` / `docs/README.md`: `VideoUrl` `Uri.EscapeDataString`, `InvariantCulture` 포맷, SQLite WAL/비밀키 패턴 추가, Avalonia `12.2.2` 표기 정합성 맞춤.

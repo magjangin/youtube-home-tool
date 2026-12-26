@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Text.Json.Serialization;
 
 namespace YouTubeHomeTool.Models
@@ -45,15 +46,15 @@ namespace YouTubeHomeTool.Models
         // UI & Export Helper Properties
         [JsonIgnore]
         public string VideoUrl => ItemType == "Shorts"
-            ? $"https://www.youtube.com/shorts/{VideoId}"
-            : $"https://www.youtube.com/watch?v={VideoId}";
+            ? $"https://www.youtube.com/shorts/{Uri.EscapeDataString(VideoId ?? string.Empty)}"
+            : $"https://www.youtube.com/watch?v={Uri.EscapeDataString(VideoId ?? string.Empty)}";
 
         [JsonIgnore]
-        public string FormattedExposure => ExposureTimestamp.ToString("yyyy-MM-dd HH:mm:ss");
+        public string FormattedExposure => ExposureTimestamp.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
 
         [JsonIgnore]
         public string FormattedDwellTime => (ItemType == "Shorts" || ItemType == "Watch") && DwellTimeSeconds > 0
-            ? $"{DwellTimeSeconds:F1}초"
+            ? $"{DwellTimeSeconds.ToString("F1", CultureInfo.InvariantCulture)}초"
             : "-";
 
         [JsonIgnore]

@@ -60,7 +60,7 @@ namespace YouTubeHomeTool.Services
             sb.AppendLine($"[총 아카이브 건수] {list.Count}건 (홈 피드: {homeCount}건, 시청 영상: {watchCount}건, 쇼츠: {shortsCount}건, 연관 추천: {relatedCount}건)");
             if (shortsCount > 0)
             {
-                sb.AppendLine($"[쇼츠 평균 체류 시간] {avgDwell:F1}초");
+                sb.AppendLine($"[쇼츠 평균 체류 시간] {avgDwell.ToString("F1", CultureInfo.InvariantCulture)}초");
             }
             sb.AppendLine("================================================================================");
             sb.AppendLine();
@@ -77,7 +77,7 @@ namespace YouTubeHomeTool.Services
                 {
                     if (item.DwellTimeSeconds > 0)
                     {
-                        sb.AppendLine($"  - 실제 체류(시청) 시간: {item.DwellTimeSeconds:F1}초");
+                        sb.AppendLine($"  - 실제 체류(시청) 시간: {item.DwellTimeSeconds.ToString("F1", CultureInfo.InvariantCulture)}초");
                     }
                     if (item.ItemType == "Shorts" && item.LoopCount > 0)
                     {

@@ -1,7 +1,7 @@
 # 📺 YouTubeHomeTool
 
 > **YouTube Home, Watch & Shorts Auto Archiving Tool**  
-> Avalonia 12.1 및 .NET 10 기반으로 개발된 고성능 유튜브 탐색·시청 데이터 자동 수집 및 분석 도구입니다.
+> Avalonia 12.2.2 및 .NET 10 기반으로 개발된 고성능 유튜브 탐색·시청 데이터 자동 수집 및 분석 도구입니다.
 
 ---
 

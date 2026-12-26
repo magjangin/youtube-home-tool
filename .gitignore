@@ -22,8 +22,15 @@ $RECYCLE.BIN/
 # 런타임 캐시 및 로그
 *.log
 *.db
+*.db-wal
+*.db-shm
 *.tmp
 *.part
 *.WebView2/
 Cookies*
 .env
+.env.*
+*.pfx
+*.pem
+*.key
+secrets.json

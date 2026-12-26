@@ -17,11 +17,23 @@ namespace YouTubeHomeTool.Services
         };
 
         private readonly SemaphoreSlim _throttle = new(4, 4);
-        private bool _disposed;
+        private readonly CancellationTokenSource _disposeCts = new();
+        private volatile bool _disposed;
+
+        private static readonly HashSet<string> ReservedWindowsDeviceNames = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$",
+            "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
+            "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9"
+        };
 
         private static bool IsSafeVideoId(string videoId)
         {
             if (string.IsNullOrWhiteSpace(videoId) || videoId.Length > 64)
+                return false;
+
+            var trimmed = videoId.TrimEnd('.', ' ');
+            if (trimmed.Length != videoId.Length || ReservedWindowsDeviceNames.Contains(trimmed))
                 return false;
 
             foreach (var ch in videoId)
@@ -30,6 +42,25 @@ namespace YouTubeHomeTool.Services
                     return false;
             }
             return true;
+        }
+
+        private static bool IsAllowedThumbnailUrl(string url)
+        {
+            if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
+                return false;
+
+            if (uri.Scheme != Uri.UriSchemeHttps || uri.IsLoopback)
+                return false;
+
+            var host = uri.Host;
+            return host.Equals("ytimg.com", StringComparison.OrdinalIgnoreCase) ||
+                   host.EndsWith(".ytimg.com", StringComparison.OrdinalIgnoreCase) ||
+                   host.Equals("youtube.com", StringComparison.OrdinalIgnoreCase) ||
+                   host.EndsWith(".youtube.com", StringComparison.OrdinalIgnoreCase) ||
+                   host.Equals("ggpht.com", StringComparison.OrdinalIgnoreCase) ||
+                   host.EndsWith(".ggpht.com", StringComparison.OrdinalIgnoreCase) ||
+                   host.Equals("googleusercontent.com", StringComparison.OrdinalIgnoreCase) ||
+                   host.EndsWith(".googleusercontent.com", StringComparison.OrdinalIgnoreCase);
         }
 
         public async Task DownloadBatchAsync(IEnumerable<ArchiveItem> items)
@@ -52,11 +83,13 @@ namespace YouTubeHomeTool.Services
                 return;
             }
 
+            CancellationToken token;
             try
             {
-                await _throttle.WaitAsync();
+                token = _disposeCts.Token;
+                await _throttle.WaitAsync(token);
             }
-            catch (ObjectDisposedException)
+            catch (Exception ex) when (ex is ObjectDisposedException or OperationCanceledException)
             {
                 return;
             }
@@ -73,21 +106,25 @@ namespace YouTubeHomeTool.Services
 
                 foreach (var url in candidateUrls)
                 {
-                    if (string.IsNullOrEmpty(url)) continue;
+                    if (_disposed || token.IsCancellationRequested)
+                        break;
+
+                    if (string.IsNullOrEmpty(url) || !IsAllowedThumbnailUrl(url))
+                        continue;
 
                     try
                     {
-                        using var response = await HttpClient.GetAsync(url);
+                        using var response = await HttpClient.GetAsync(url, token);
                         if (response.IsSuccessStatusCode)
                         {
-                            var bytes = await response.Content.ReadAsByteArrayAsync();
+                            var bytes = await response.Content.ReadAsByteArrayAsync(token);
                             // 1KB 이하는 플레이스홀더 이미지일 확률이 높음
-                            if (bytes.Length > 1024)
+                            if (bytes.Length > 1024 && !_disposed && !token.IsCancellationRequested)
                             {
-                                var tempPath = savePath + ".tmp";
+                                var tempPath = $"{savePath}.{Guid.NewGuid():N}.tmp";
                                 try
                                 {
-                                    await File.WriteAllBytesAsync(tempPath, bytes);
+                                    await File.WriteAllBytesAsync(tempPath, bytes, token);
                                     File.Move(tempPath, savePath, overwrite: true);
                                     item.LocalThumbnailPath = savePath;
                                     break;
@@ -98,6 +135,10 @@ namespace YouTubeHomeTool.Services
                                 }
                             }
                         }
+                    }
+                    catch (OperationCanceledException) when (token.IsCancellationRequested)
+                    {
+                        break;
                     }
                     catch
                     {
@@ -123,6 +164,8 @@ namespace YouTubeHomeTool.Services
             if (_disposed)
                 return;
             _disposed = true;
+            try { _disposeCts.Cancel(); } catch { }
+            _disposeCts.Dispose();
             _throttle.Dispose();
         }
     }

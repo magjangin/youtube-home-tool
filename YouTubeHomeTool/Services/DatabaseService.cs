@@ -123,9 +123,11 @@ namespace YouTubeHomeTool.Services
             foreach (var item in items)
             {
                 if (string.IsNullOrWhiteSpace(item.VideoId)) continue;
+                var itemType = string.IsNullOrWhiteSpace(item.ItemType) ? "HomeFeed" : item.ItemType;
+                item.ItemType = itemType;
 
                 checkCmd.Parameters["@VideoId"].Value = item.VideoId;
-                checkCmd.Parameters["@ItemType"].Value = item.ItemType;
+                checkCmd.Parameters["@ItemType"].Value = itemType;
 
                 using var reader = await checkCmd.ExecuteReaderAsync();
                 if (await reader.ReadAsync())
@@ -136,21 +138,25 @@ namespace YouTubeHomeTool.Services
                     reader.Close();
 
                     // 쇼츠 또는 시청 영상의 체류시간/루프 정보 갱신
-                    if ((item.ItemType == "Shorts" || item.ItemType == "Watch") &&
+                    if ((itemType == "Shorts" || itemType == "Watch") &&
                         (item.DwellTimeSeconds > existingDwell || item.LoopCount > existingLoop))
                     {
-                        updateCmd.Parameters["@DwellTime"].Value = item.DwellTimeSeconds;
-                        updateCmd.Parameters["@LoopCount"].Value = item.LoopCount;
+                        var mergedDwell = Math.Max(existingDwell, item.DwellTimeSeconds);
+                        var mergedLoop = Math.Max(existingLoop, item.LoopCount);
+                        updateCmd.Parameters["@DwellTime"].Value = mergedDwell;
+                        updateCmd.Parameters["@LoopCount"].Value = mergedLoop;
                         updateCmd.Parameters["@Id"].Value = existingId;
                         await updateCmd.ExecuteNonQueryAsync();
                         item.Id = existingId;
+                        item.DwellTimeSeconds = mergedDwell;
+                        item.LoopCount = mergedLoop;
                     }
                     continue; // 기존 항목 스킵
                 }
                 reader.Close();
 
                 // 신규 삽입
-                insertCmd.Parameters["@ItemType"].Value = item.ItemType;
+                insertCmd.Parameters["@ItemType"].Value = itemType;
                 insertCmd.Parameters["@VideoId"].Value = item.VideoId;
                 insertCmd.Parameters["@Title"].Value = item.Title ?? string.Empty;
                 insertCmd.Parameters["@ChannelName"].Value = item.ChannelName ?? string.Empty;
@@ -164,7 +170,7 @@ namespace YouTubeHomeTool.Services
                 insertCmd.Parameters["@LoopCount"].Value = item.LoopCount;
 
                 var newId = await insertCmd.ExecuteScalarAsync();
-                if (newId != null && long.TryParse(newId.ToString(), out long idVal))
+                if (newId != null && long.TryParse(newId.ToString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out long idVal))
                 {
                     item.Id = idVal;
                 }
